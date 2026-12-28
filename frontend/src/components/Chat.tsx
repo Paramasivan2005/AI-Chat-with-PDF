@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import {
   Paperclip,
   Send,
@@ -12,18 +13,11 @@ import {
   FileQuestion,
 } from "lucide-react";
 
-export interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  fileName?: string;
-  createdAt: string;
-}
+import { useAppDispatch, useAppSelector } from "../redux/hooks";
+
+import { addMessage } from "../redux/features/chatSlice";
 
 interface ChatProps {
-  title: string;
-  messages: Message[];
-  onSend: (content: string, file: File | null) => void;
   onRequireAuth: (content: string, file: File) => void;
 }
 
@@ -45,25 +39,32 @@ const suggestions = [
   },
 ];
 
-export default function Chat({
-  title,
-  messages,
-  onSend,
-  onRequireAuth,
-}: ChatProps) {
+export default function Chat({ onRequireAuth }: ChatProps) {
   const [input, setInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
 
+  const dispatch = useAppDispatch();
+
+  // Get active chat from Redux
+  const activeChat = useAppSelector((state) =>
+    state.chat.chats.find((chat) => chat.id === state.chat.activeChatId),
+  );
+
+  const title = activeChat?.title ?? "New Conversation";
+  const messages = activeChat?.messages ?? [];
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Auto scroll when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: "smooth",
     });
   }, [messages]);
 
+  // Validate selected PDF
   const handleFileSelect = (file?: File) => {
     if (!file) return;
 
@@ -82,17 +83,32 @@ export default function Chat({
     setSelectedFile(file);
   };
 
+  // Send message
   const handleSend = () => {
     if (!input.trim() && !selectedFile) return;
 
-    // Guest users must authenticate before uploading a PDF.
+    // Guest users must authenticate before uploading a PDF
     if (selectedFile) {
       onRequireAuth(input.trim(), selectedFile);
       return;
     }
 
-    onSend(input.trim(), null);
+    const message = input.trim();
+
+    // Save user message in Redux
+    dispatch(addMessage("user", message));
+
     setInput("");
+
+    // Temporary demo response until backend integration
+    window.setTimeout(() => {
+      dispatch(
+        addMessage(
+          "assistant",
+          "Your message has been received! Backend integration will enable real PDF analysis and AI-powered answers.",
+        ),
+      );
+    }, 800);
   };
 
   return (
@@ -109,6 +125,7 @@ export default function Chat({
 
         <div className="flex items-center gap-2 rounded-full border border-violet-100 bg-violet-50 px-3 py-1.5">
           <span className="h-2 w-2 rounded-full bg-green-500" />
+
           <span className="text-xs font-medium text-violet-700">
             AI Assistant
           </span>
@@ -229,6 +246,7 @@ export default function Chat({
               <button
                 onClick={() => {
                   setSelectedFile(null);
+
                   if (fileInputRef.current) {
                     fileInputRef.current.value = "";
                   }
