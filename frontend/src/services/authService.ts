@@ -35,3 +35,22 @@ export const loginUser = async (data: LoginData) => {
   const response = await api.post("/auth/login", data);
   return response.data;
 };
+
+// Refresh access token
+export const refreshAccessToken = async (): Promise<string> => {
+  const response = await api.post("/auth/refresh");
+
+  return response.data.accessToken;
+};
+
+// Get current logged-in user
+export const getCurrentUser = async (): Promise<AuthUser> => {
+  const response = await api.get("/auth/me");
+
+  return response.data.user;
+};
+
+export const logoutUser = async () => {
+  const response = await api.post("/auth/logout");
+  return response.data;
+};
