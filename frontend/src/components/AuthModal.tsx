@@ -13,26 +13,17 @@ import {
 
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { closeAuthModal, setAuthMode } from "../redux/features/uiSlice";
-
+import { registerUser, authenticatedUser } from "../redux/features/authSlice";
 import type { AuthMode } from "../redux/features/uiSlice";
 
-export interface AuthFormData {
-  mode: AuthMode;
-  name?: string;
-  email: string;
-  password?: string;
-}
-
-interface AuthModalProps {
-  onSubmit: (data: AuthFormData) => void;
-}
-
-export default function AuthModal({ onSubmit }: AuthModalProps) {
+export default function AuthModal() {
   const dispatch = useAppDispatch();
 
   // Redux state
   const isOpen = useAppSelector((state) => state.ui.isAuthOpen);
   const mode = useAppSelector((state) => state.ui.authMode);
+  const authStatus = useAppSelector((state) => state.auth.status);
+  const authError = useAppSelector((state) => state.auth.error);
 
   // Local form state
   const [name, setName] = useState("");
@@ -44,7 +35,6 @@ export default function AuthModal({ onSubmit }: AuthModalProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
 
@@ -97,19 +87,37 @@ export default function AuthModal({ onSubmit }: AuthModalProps) {
       return;
     }
 
-    setLoading(true);
-
     try {
-      await onSubmit({
-        mode,
-        name: mode === "signup" ? name.trim() : undefined,
-        email: email.trim(),
-        password: mode === "forget" ? undefined : password,
-      });
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+      if (mode === "signup") {
+        await dispatch(
+          registerUser({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+          }),
+        ).unwrap();
+
+        resetForm();
+        dispatch(setAuthMode("login"));
+        return;
+      }
+
+      if (mode === "login") {
+        await dispatch(
+          authenticatedUser({
+            email: email.trim(),
+            password,
+          }),
+        ).unwrap();
+
+        handleClose();
+      }
+    } catch (error) {
+      setError(
+        typeof error === "string"
+          ? error
+          : "Something went wrong. Please try again.",
+      );
     }
   };
 
@@ -290,18 +298,18 @@ export default function AuthModal({ onSubmit }: AuthModalProps) {
             </div>
           )}
 
-          {error && (
+          {error || authError && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
-              {error}
+              {error || authError}
             </p>
           )}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={authStatus === "loading"}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-3.5 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading
+            {authStatus === "loading"
               ? "Please wait..."
               : mode === "login"
                 ? "Sign in"
