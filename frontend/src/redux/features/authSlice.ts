@@ -1,7 +1,13 @@
-import {createAsyncThunk, createSlice} from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-import {signupUser, loginUser, type SignupData, type LoginData, type AuthUser} from "../../services/authService"
+import {
+  signupUser,
+  loginUser,
+  type SignupData,
+  type LoginData,
+  type AuthUser,
+} from "../../services/authService";
 
 interface AuthState {
   user: AuthUser | null;
@@ -20,33 +26,36 @@ const initialState: AuthState = {
 };
 
 // signup thunk
-export const registerUser = createAsyncThunk("auth/signup", 
-  async (data: SignupData, {rejectWithValue}) => {
+export const registerUser = createAsyncThunk(
+  "auth/signup",
+  async (data: SignupData, { rejectWithValue }) => {
     try {
-      return await signupUser(data)
+      return await signupUser(data);
     } catch (error) {
-      if(axios.isAxiosError(error)) {
-        return rejectWithValue(error.response?.data?.message || "signup failed");
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(
+          error.response?.data?.message || "signup failed",
+        );
       }
     }
-    return rejectWithValue("something went wrong")
+    return rejectWithValue("something went wrong");
   },
 );
 
 // login thunk
-export const authenticatedUser = createAsyncThunk("auth/login",
-  async (data: LoginData, {rejectWithValue}) => {
+export const authenticatedUser = createAsyncThunk(
+  "auth/login",
+  async (data: LoginData, { rejectWithValue }) => {
     try {
-      return await loginUser(data)
+      return await loginUser(data);
     } catch (error) {
-      if(axios.isAxiosError(error)) {
-        return rejectWithValue(error.response?.data?.message || "login failed")
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(error.response?.data?.message || "login failed");
       }
     }
-    return rejectWithValue("something went wrong")
-  }
-)
-
+    return rejectWithValue("something went wrong");
+  },
+);
 
 const authSlice = createSlice({
   name: "auth",
@@ -55,42 +64,54 @@ const authSlice = createSlice({
     clearAuthError: (state) => {
       state.error = null;
     },
+
+    setAccessToken: (state, action) => {
+      state.accessToken = action.payload;
+    },
+
+    logout: (state) => {
+      state.user = null;
+      state.accessToken = null;
+      state.isAuthenticated = false;
+      state.status = "idle";
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     // signup
     builder
-      .addCase(registerUser.pending, (state)=> {
+      .addCase(registerUser.pending, (state) => {
         state.status = "loading";
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state)=> {
+      .addCase(registerUser.fulfilled, (state) => {
         state.status = "succeeded";
         state.error = null;
       })
-      .addCase(registerUser.rejected, (state, action)=> {
+      .addCase(registerUser.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload as string;
       });
 
-      // login
-      builder
-        .addCase(authenticatedUser.pending, (state)=> {
-          state.status = "loading";
-          state.error = null;
-        })
-        .addCase(authenticatedUser.fulfilled, (state, action)=> {
-          state.status = "succeeded";
-          state.user = action.payload.user;
-          state.accessToken = action.payload.accessToken;
-          state.isAuthenticated = true;
-          state.error = null;
-        })
-        .addCase(authenticatedUser.rejected, (state,action)=> {
-          state.status = "failed";
-          state.error = action.payload as string;
-        })
+    // login
+    builder
+      .addCase(authenticatedUser.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(authenticatedUser.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.user = action.payload.user;
+        state.accessToken = action.payload.accessToken;
+        state.isAuthenticated = true;
+        state.error = null;
+      })
+      .addCase(authenticatedUser.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = action.payload as string;
+      });
   },
-})
+});
 
-export const {clearAuthError} = authSlice.actions;
+export const { clearAuthError, setAccessToken, logout } = authSlice.actions;
 export default authSlice.reducer;
