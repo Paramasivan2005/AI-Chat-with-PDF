@@ -11,7 +11,10 @@ import {
   FileText,
 } from "lucide-react";
 
-type AuthMode = "login" | "signup" | "forgot";
+import { useAppDispatch, useAppSelector } from "../redux/hooks";
+import { closeAuthModal, setAuthMode } from "../redux/features/uiSlice";
+
+import type { AuthMode } from "../redux/features/uiSlice";
 
 export interface AuthFormData {
   mode: AuthMode;
@@ -21,18 +24,17 @@ export interface AuthFormData {
 }
 
 interface AuthModalProps {
-  isOpen: boolean;
-  onClose: () => void;
   onSubmit: (data: AuthFormData) => void;
 }
 
-export default function AuthModal({
-  isOpen,
-  onClose,
-  onSubmit,
-}: AuthModalProps) {
-  const [mode, setMode] = useState<AuthMode>("login");
+export default function AuthModal({ onSubmit }: AuthModalProps) {
+  const dispatch = useAppDispatch();
 
+  // Redux state
+  const isOpen = useAppSelector((state) => state.ui.isAuthOpen);
+  const mode = useAppSelector((state) => state.ui.authMode);
+
+  // Local form state
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,7 +59,12 @@ export default function AuthModal({
   };
 
   const switchMode = (newMode: AuthMode) => {
-    setMode(newMode);
+    dispatch(setAuthMode(newMode));
+    resetForm();
+  };
+
+  const handleClose = () => {
+    dispatch(closeAuthModal());
     resetForm();
   };
 
@@ -80,7 +87,7 @@ export default function AuthModal({
       return;
     }
 
-    if (mode !== "forgot" && password.length < 8) {
+    if (mode !== "forget" && password.length < 8) {
       setError("Password must contain at least 8 characters.");
       return;
     }
@@ -97,7 +104,7 @@ export default function AuthModal({
         mode,
         name: mode === "signup" ? name.trim() : undefined,
         email: email.trim(),
-        password: mode === "forgot" ? undefined : password,
+        password: mode === "forget" ? undefined : password,
       });
     } catch {
       setError("Something went wrong. Please try again.");
@@ -110,13 +117,13 @@ export default function AuthModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-gray-950/50 px-4 py-6 backdrop-blur-sm"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) handleClose();
       }}
     >
       <div className="relative my-auto w-full max-w-107.5 rounded-3xl border border-gray-100 bg-white p-6 shadow-2xl sm:p-8">
         {/* Close */}
         <button
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close authentication"
           className="absolute right-5 top-5 rounded-full p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
         >
@@ -126,13 +133,13 @@ export default function AuthModal({
         {/* Brand */}
         <div className="mb-7 flex flex-col items-center text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-lg shadow-violet-200">
-            {mode === "forgot" ? <Lock size={25} /> : <FileText size={25} />}
+            {mode === "forget" ? <Lock size={25} /> : <FileText size={25} />}
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-gray-900">
             {mode === "login" && "Welcome back"}
             {mode === "signup" && "Create your account"}
-            {mode === "forgot" && "Forgot password?"}
+            {mode === "forget" && "Forgot password?"}
           </h2>
 
           <p className="mt-2 max-w-xs text-sm leading-6 text-gray-500">
@@ -142,7 +149,7 @@ export default function AuthModal({
             {mode === "signup" &&
               "Create an account and unlock the power of AI document chat."}
 
-            {mode === "forgot" &&
+            {mode === "forget" &&
               "Enter your email address to receive password reset instructions."}
           </p>
         </div>
@@ -195,7 +202,7 @@ export default function AuthModal({
             </div>
           </div>
 
-          {mode !== "forgot" && (
+          {mode !== "forget" && (
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label className="text-sm font-medium text-gray-700">
@@ -205,7 +212,7 @@ export default function AuthModal({
                 {mode === "login" && (
                   <button
                     type="button"
-                    onClick={() => switchMode("forgot")}
+                    onClick={() => switchMode("forget")}
                     className="text-xs font-semibold text-violet-600 hover:text-violet-700"
                   >
                     Forgot password?
@@ -330,7 +337,7 @@ export default function AuthModal({
             </>
           )}
 
-          {mode === "forgot" && (
+          {mode === "forget" && (
             <button
               onClick={() => switchMode("login")}
               className="inline-flex items-center gap-1 font-semibold text-violet-600 hover:text-violet-700"

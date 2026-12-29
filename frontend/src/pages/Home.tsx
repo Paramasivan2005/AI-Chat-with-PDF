@@ -4,27 +4,25 @@ import Sidebar from "../components/Sidebar";
 import Chat from "../components/Chat";
 import AuthModal, { type AuthFormData } from "../components/AuthModal";
 
-export default function Home() {
-  // Auth modal state (will move to Redux uiSlice later)
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+import { useAppDispatch } from "../redux/hooks";
+import { openAuthModal } from "../redux/features/uiSlice";
 
-  // Keep the actual File object outside Redux
+export default function Home() {
+  const dispatch = useAppDispatch();
+
+  // Keep actual File object outside Redux
   const [pendingAction, setPendingAction] = useState<{
     content: string;
     file: File;
   } | null>(null);
 
-  // Called when guest user tries to upload a PDF
   const handleRequireAuth = (content: string, file: File) => {
     setPendingAction({ content, file });
-    setIsAuthOpen(true);
+    dispatch(openAuthModal());
   };
 
-  // Authentication form submission
   const handleAuthSubmit = async (data: AuthFormData) => {
     console.log("Authentication form submitted:", data.mode);
-
-    // Backend authentication integration will come later.
     console.log("Pending PDF:", pendingAction?.file.name);
   };
 
@@ -32,15 +30,10 @@ export default function Home() {
     <>
       <div className="flex h-screen w-full overflow-hidden bg-white">
         <Sidebar />
-
         <Chat onRequireAuth={handleRequireAuth} />
       </div>
 
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        onSubmit={handleAuthSubmit}
-      />
+      <AuthModal onSubmit={handleAuthSubmit} />
     </>
   );
 }
