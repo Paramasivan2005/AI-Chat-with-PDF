@@ -3,14 +3,37 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { prisma } from "./lib/prisma.js";
 import { connectRedis } from "./lib/redis.js";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import { pinoHttp } from "pino-http";
+import { logger } from "./lib/logger.js";
+import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+
+// middlewares
+app.use(helmet());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  }),
+);
 app.use(express.json());
+app.use(cookieParser());
+app.use(
+  pinoHttp({
+    logger,
+  }),
+);
+
+
+// routes
+app.use("/api/auth", authRoutes);
 
 async function startServer() {
   try {
