@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
 
 import { createDocument } from "../services/documentService.js";
+import { extractPDFText } from "../services/pdfService.js";
+import { uploadPDFToStorage } from "../services/storageService.js";
+
 import { logger } from "../lib/logger.js";
-import {extractPDFText} from "../services/pdfService.js"
 
 export const uploadDocumentController = async (req: Request, res: Response) => {
   try {
@@ -15,20 +17,24 @@ export const uploadDocumentController = async (req: Request, res: Response) => {
 
     const userId = res.locals.userId as string;
 
-    // extract pdf text
-    const extractedText = await extractPDFText(req.file.path)
+    // Upload PDF to Supabase Storage
+    const uploadedFile = await uploadPDFToStorage(req.file, userId);
 
+    // Extract PDF text from memory
+    const extractedText = await extractPDFText(req.file.buffer);
+
+    // Create document record
     const document = await createDocument({
       originalName: req.file.originalname,
-      storedName: req.file.filename,
+      storedName: uploadedFile.storedName,
       fileSize: req.file.size,
-      storagePath: req.file.path,
+      storagePath: uploadedFile.storagePath,
       userId,
     });
 
     return res.status(201).json({
       success: true,
-      message: "PDF uploaded and text extracted successfully",
+      message: "PDF uploaded to cloud and text extracted successfully",
       document,
       extractedText,
     });
@@ -37,7 +43,7 @@ export const uploadDocumentController = async (req: Request, res: Response) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to upload and extract PDF",
+      message: "Failed to upload PDF",
     });
   }
 };

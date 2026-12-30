@@ -16,6 +16,8 @@
     "@google/generative-ai": "^0.24.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@supabase/server": "^1.10.0",
+    "@supabase/supabase-js": "^2.121.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.9.3",
     "cookie-parser": "^1.4.7",

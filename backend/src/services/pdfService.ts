@@ -1,14 +1,15 @@
 import { PDFParse } from "pdf-parse";
 
-export const extractPDFText = async (filePath: string) => {
+export const extractPDFText = async (fileBuffer: Buffer) => {
   const parser = new PDFParse({
-    url: filePath,
+    data: new Uint8Array(fileBuffer),
   });
 
   try {
     const result = await parser.getText();
+
     return result.text;
-  } catch (error) {
+  } finally {
     await parser.destroy();
   }
 };
