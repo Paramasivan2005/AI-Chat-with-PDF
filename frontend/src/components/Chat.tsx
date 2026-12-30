@@ -51,6 +51,8 @@ export default function Chat({ onRequireAuth }: ChatProps) {
     state.chat.chats.find((chat) => chat.id === state.chat.activeChatId),
   );
 
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+
   const title = activeChat?.title ?? "New Conversation";
   const messages = activeChat?.messages ?? [];
 
@@ -87,20 +89,18 @@ export default function Chat({ onRequireAuth }: ChatProps) {
   const handleSend = () => {
     if (!input.trim() && !selectedFile) return;
 
-    // Guest users must authenticate before uploading a PDF
-    if (selectedFile) {
+    // Only guest users need authentication
+    if (!isAuthenticated && selectedFile) {
       onRequireAuth(input.trim(), selectedFile);
       return;
     }
 
     const message = input.trim();
 
-    // Save user message in Redux
     dispatch(addMessage("user", message));
 
     setInput("");
 
-    // Temporary demo response until backend integration
     window.setTimeout(() => {
       dispatch(
         addMessage(

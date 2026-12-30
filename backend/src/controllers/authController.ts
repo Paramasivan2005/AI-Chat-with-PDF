@@ -6,7 +6,8 @@ import {
   loginUser,
   saveRefreshToken,
   rotateRefreshToken,
-  revokeRefreshToken
+  revokeRefreshToken,
+  getCurrentUser
 } from "../services/authService.js";
 import {
   generateAccessToken,
@@ -120,7 +121,7 @@ export const refreshTokenController = async (req: Request, res: Response) => {
       });
     }
 
-    const decoded = verifyRefreshToken(oldRefreshToken)
+    const decoded = verifyRefreshToken(oldRefreshToken);
 
     if (typeof decoded === "string" || typeof decoded.userId !== "string") {
       return res.status(401).json({
@@ -199,6 +200,35 @@ export const logoutController = async (req: Request, res: Response) => {
     });
   } catch (error) {
     logger.error({ err: error }, "Logout failed");
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+// Get current logged-in user
+export const getMeController = async (req: Request, res: Response) => {
+  try {
+    const userId = res.locals.userId as string;
+
+    const user = await getCurrentUser(userId);
+
+    return res.status(200).json({
+      success: true,
+      message: "User fetched successfully",
+      user,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "User not found") {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    logger.error({ err: error }, "Get current user failed");
 
     return res.status(500).json({
       success: false,
