@@ -22,3 +22,18 @@ export const createDocument = async (data: CreateDocumentInput) => {
 
   return document;
 };
+
+export const saveDocumentChunks = async (
+  documentId: string,
+  chunks: string[],
+) => {
+  const result = await prisma.documentChunk.createMany({
+    data: chunks.map((content, index) => ({
+      documentId,
+      content,
+      chunkIndex: index,
+    })),
+  });
+
+  return result;
+};

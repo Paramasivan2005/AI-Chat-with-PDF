@@ -1,8 +1,12 @@
 import type { Request, Response } from "express";
 
-import { createDocument } from "../services/documentService.js";
+import {
+  createDocument,
+  saveDocumentChunks,
+} from "../services/documentService.js";
 import { extractPDFText } from "../services/pdfService.js";
 import { uploadPDFToStorage } from "../services/storageService.js";
+import { splitTextIntoChunks } from "../services/chunkService.js";
 
 import { logger } from "../lib/logger.js";
 
@@ -32,10 +36,20 @@ export const uploadDocumentController = async (req: Request, res: Response) => {
       userId,
     });
 
+    // split extracted text into chunk
+    const chunks = splitTextIntoChunks(extractedText, {
+      chunkSize: 600,
+      overlap: 100,
+    });
+
+    // save chunk to db
+    await saveDocumentChunks(document.id, chunks);
+
     return res.status(201).json({
       success: true,
-      message: "PDF uploaded to cloud and text extracted successfully",
+      message: "PDF uploaded, extracted and chunked successfully",
       document,
+      totalChunks: chunks.length,
       extractedText,
     });
   } catch (error) {
