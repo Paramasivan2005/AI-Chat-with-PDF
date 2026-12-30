@@ -8,6 +8,7 @@ import cookieParser from "cookie-parser";
 import { pinoHttp } from "pino-http";
 import { logger } from "./lib/logger.js";
 import authRoutes from "./routes/authRoutes.js";
+import documentRoutes from "./routes/documentRoutes.js";
 
 dotenv.config();
 
@@ -34,6 +35,7 @@ app.use(
 
 // routes
 app.use("/api/auth", authRoutes);
+app.use("/api/documents", documentRoutes);
 
 async function startServer() {
   try {
