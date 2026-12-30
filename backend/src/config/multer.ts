@@ -1,9 +1,8 @@
 import multer from "multer";
-import { file } from "zod";
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, "upload/");
+    cb(null, "uploads/");
   },
 
   filename: (_req, file, cb) => {
@@ -15,6 +14,7 @@ const storage = multer.diskStorage({
 
 export const upload = multer({
   storage,
+
   limits: {
     fileSize: 10 * 1024 * 1024,
     files: 1,
@@ -24,6 +24,7 @@ export const upload = multer({
     if (file.mimetype !== "application/pdf") {
       return cb(new Error("Only PDF files are allowed"));
     }
+
     cb(null, true);
   },
 });
