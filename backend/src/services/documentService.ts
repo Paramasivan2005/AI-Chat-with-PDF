@@ -1,3 +1,4 @@
+
 import { prisma } from "../lib/prisma.js";
 
 interface CreateDocumentInput {
@@ -9,7 +10,7 @@ interface CreateDocumentInput {
 }
 
 export const createDocument = async (data: CreateDocumentInput) => {
-  const document = await prisma.document.create({
+  return await prisma.document.create({
     data: {
       originalName: data.originalName,
       storedName: data.storedName,
@@ -19,21 +20,55 @@ export const createDocument = async (data: CreateDocumentInput) => {
       status: "PROCESSING",
     },
   });
-
-  return document;
 };
 
 export const saveDocumentChunks = async (
   documentId: string,
   chunks: string[],
 ) => {
-  const result = await prisma.documentChunk.createMany({
+  return await prisma.documentChunk.createManyAndReturn({
     data: chunks.map((content, index) => ({
       documentId,
       content,
       chunkIndex: index,
     })),
+    select: {
+      id: true,
+      content: true,
+      chunkIndex: true,
+    },
   });
+};
 
-  return result;
+export const saveChunkEmbedding = async (
+  chunkId: string,
+  embedding: number[],
+) => {
+  if (embedding.length !== 768) {
+    throw new Error("Embedding must contain exactly 768 dimensions");
+  }
+
+  const vector = JSON.stringify(embedding);
+
+  await prisma.$executeRaw`
+    UPDATE "DocumentChunk"
+    SET "embedding" = ${vector}::vector
+    WHERE "id" = ${chunkId}
+  `;
+};
+
+export const updateDocumentStatus = async (
+  documentId: string,
+  status: "COMPLETED" | "FAILED",
+  errorMessage: string | null = null,
+) => {
+  return await prisma.document.update({
+    where: {
+      id: documentId,
+    },
+    data: {
+      status,
+      errorMessage,
+    },
+  });
 };
